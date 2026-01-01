@@ -1,0 +1,83 @@
+name: carbon_navi
+description: "CarbonNavi - 탄소 네비게이션 + UBI 보상 앱"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.6.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # UI
+  cupertino_icons: ^1.0.8
+  google_fonts: ^6.2.1
+  fl_chart: ^0.69.0
+  shimmer: ^3.0.0
+
+  # 상태관리 - Riverpod
+  flutter_riverpod: ^2.5.1
+  riverpod_annotation: ^2.3.5
+
+  # 네비게이션 - go_router
+  go_router: ^14.6.2
+
+  # 지도 및 위치
+  google_maps_flutter: ^2.9.0
+  geolocator: ^13.0.4
+  flutter_polyline_points: ^2.1.0
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+
+  # 네트워크
+  http: ^1.2.2
+  dio: ^5.7.0
+
+  # 로컬 저장소
+  shared_preferences: ^2.3.3
+  flutter_secure_storage: ^9.2.2
+
+  # 유틸리티
+  intl: ^0.19.0
+  uuid: ^4.5.1
+  permission_handler: ^11.3.1
+  fluttertoast: ^8.2.8
+  equatable: ^2.0.5
+
+  # 센서 (가속도계, 자이로스코프)
+  sensors_plus: ^5.0.1
+
+  # 진동 피드백
+  vibration: ^2.0.0
+
+  # 로컬 데이터베이스
+  sqflite: ^2.3.3+1
+  path: ^1.9.0
+
+  # TTS (음성 피드백)
+  flutter_tts: ^4.0.2
+
+  # 오디오 재생 (자연 소리, 경고음)
+  audioplayers: ^6.1.0
+
+  # 플로팅 오버레이 (Android)
+  flutter_overlay_window: ^0.4.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  riverpod_generator: ^2.4.3
+  build_runner: ^2.4.13
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/icons/
+    - assets/mock/
+    - assets/sounds/
