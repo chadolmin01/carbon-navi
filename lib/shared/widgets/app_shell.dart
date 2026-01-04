@@ -92,10 +92,10 @@ class _AppShellState extends ConsumerState<AppShell>
           child: Row(
             children: [
               Expanded(child: _buildNavItem(0, Icons.home_rounded, Icons.home_outlined, '홈')),
-              Expanded(child: _buildNavItem(1, Icons.route_rounded, Icons.route_outlined, '경로')),
+              Expanded(child: _buildNavItem(1, Icons.people_rounded, Icons.people_outline, '커뮤니티')),
               _buildCenterNavItem(2), // 나무 키우기 (중앙 강조)
               Expanded(child: _buildNavItem(3, Icons.person_rounded, Icons.person_outline, '마이페이지')),
-              Expanded(child: _buildNavItem(4, Icons.settings_rounded, Icons.settings_outlined, '설정')),
+              Expanded(child: _buildNavItem(4, Icons.grid_view_rounded, Icons.grid_view_outlined, '전체')),
             ],
           ),
         ),

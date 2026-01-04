@@ -8,6 +8,7 @@ import '../../../../core/constants/emission_factors.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/floating_overlay_service.dart';
 import '../../../../features/overlay/presentation/widgets/floating_overlay_widget.dart';
+import '../../../../shared/widgets/tutorial_overlay.dart';
 import '../providers/settings_provider.dart';
 
 /// 설정 페이지
@@ -27,29 +28,14 @@ class SettingsPage extends ConsumerWidget {
             children: [
               // 헤더
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 16, 20, 0),
-                child: Row(
-                  children: [
-                    // 뒤로가기 버튼
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back),
-                      onPressed: () {
-                        if (context.canPop()) {
-                          context.pop();
-                        } else {
-                          context.go('/');
-                        }
-                      },
-                    ),
-                    Text(
-                      '설정',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ],
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                child: Text(
+                  '설정',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
 
@@ -204,6 +190,30 @@ class SettingsPage extends ConsumerWidget {
                             margin: const EdgeInsets.all(16),
                           ),
                         );
+                      }
+                    },
+                  ),
+                  _buildSettingTile(
+                    context,
+                    icon: Icons.help_outline,
+                    iconColor: AppColors.primary,
+                    title: '튜토리얼 다시 보기',
+                    subtitle: '홈 화면 가이드 다시 보기',
+                    onTap: () async {
+                      final controller = TutorialController();
+                      await controller.resetTutorial();
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: const Text('홈으로 이동하면 튜토리얼이 시작됩니다'),
+                            backgroundColor: AppColors.primary,
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            margin: const EdgeInsets.all(16),
+                          ),
+                        );
+                        // 홈으로 이동
+                        context.go(AppRoutes.home);
                       }
                     },
                   ),

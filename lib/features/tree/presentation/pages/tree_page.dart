@@ -7,6 +7,7 @@ import '../../../../core/services/haptic_service.dart';
 import '../../../driving/presentation/providers/driver_grade_provider.dart';
 import '../../../reward/presentation/providers/mission_provider.dart';
 import '../providers/tree_provider.dart';
+import '../providers/decoration_provider.dart';
 
 /// 나무 키우기 페이지
 class TreePage extends ConsumerStatefulWidget {
@@ -52,9 +53,13 @@ class _TreePageState extends ConsumerState<TreePage>
     final treeState = ref.watch(treeProvider);
     final missionState = ref.watch(missionProvider);
     final driverState = ref.watch(driverGradeProvider);
+    final decorState = ref.watch(decorationProvider);
+
+    // 배경 색상 적용
+    final bgColors = decorState.equippedBackground.colors;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF0FDF4),
+      backgroundColor: bgColors[0],
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
@@ -63,7 +68,7 @@ class _TreePageState extends ConsumerState<TreePage>
               _buildHeader(treeState),
 
               // 나무 메인 영역
-              _buildTreeSection(treeState),
+              _buildTreeSection(treeState, decorState),
 
               // 통계 카드들
               Padding(
@@ -171,15 +176,40 @@ class _TreePageState extends ConsumerState<TreePage>
     );
   }
 
-  Widget _buildTreeSection(TreeState treeState) {
+  Widget _buildTreeSection(TreeState treeState, DecorationState decorState) {
+    final potColor = decorState.equippedPot.color;
+    final hasEffect = decorState.equippedEffect != EffectType.none;
+    final isNightBg = decorState.equippedBackground == BackgroundType.night;
+    final textColor = isNightBg ? Colors.white : const Color(0xFF10B981);
+    final subTextColor = isNightBg ? Colors.white70 : const Color(0xFF64748B);
+
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: decorState.equippedBackground.colors,
+        ),
+      ),
       child: Column(
         children: [
           // 메인 나무 원형
           Stack(
             alignment: Alignment.center,
             children: [
+              // 효과: 반짝이
+              if (decorState.equippedEffect == EffectType.sparkle)
+                ...List.generate(8, (i) => _buildSparkle(i)),
+
+              // 효과: 반딧불
+              if (decorState.equippedEffect == EffectType.firefly)
+                ...List.generate(6, (i) => _buildFirefly(i)),
+
+              // 효과: 무지개
+              if (decorState.equippedEffect == EffectType.rainbow)
+                _buildRainbowArc(),
+
               // 회전하는 외곽 게이지 (현재 단계 내 진행률)
               AnimatedBuilder(
                 animation: _rotateController,
@@ -190,7 +220,9 @@ class _TreePageState extends ConsumerState<TreePage>
                       size: const Size(260, 260),
                       painter: _ProgressRingPainter(
                         progress: treeState.progressPercent / 100,
-                        backgroundColor: const Color(0xFFD1FAE5),
+                        backgroundColor: isNightBg
+                            ? Colors.white24
+                            : const Color(0xFFD1FAE5),
                         progressColor: const Color(0xFF10B981),
                       ),
                     ),
@@ -210,16 +242,17 @@ class _TreePageState extends ConsumerState<TreePage>
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
-                          colors: [
-                            Colors.white,
-                            const Color(0xFFD1FAE5),
-                          ],
+                          colors: isNightBg
+                              ? [Colors.indigo.shade900, Colors.indigo.shade800]
+                              : [Colors.white, const Color(0xFFD1FAE5)],
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF10B981).withValues(alpha: 0.2),
-                            blurRadius: 30,
-                            spreadRadius: 5,
+                            color: hasEffect
+                                ? const Color(0xFFF59E0B).withValues(alpha: 0.3)
+                                : const Color(0xFF10B981).withValues(alpha: 0.2),
+                            blurRadius: hasEffect ? 40 : 30,
+                            spreadRadius: hasEffect ? 8 : 5,
                           ),
                         ],
                       ),
@@ -238,20 +271,48 @@ class _TreePageState extends ConsumerState<TreePage>
                       treeState.stageEmoji,
                       style: const TextStyle(fontSize: 80),
                     ),
+                    // 화분 표시
+                    Container(
+                      width: 60,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            potColor,
+                            potColor.withValues(alpha: 0.7),
+                          ],
+                        ),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(4),
+                          topRight: Radius.circular(4),
+                          bottomLeft: Radius.circular(12),
+                          bottomRight: Radius.circular(12),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: potColor.withValues(alpha: 0.3),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     Text(
                       '${treeState.progressPercent.toStringAsFixed(1)}%',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF10B981),
+                        color: textColor,
                       ),
                     ),
                     Text(
                       treeState.stageName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: Color(0xFF64748B),
+                        color: subTextColor,
                       ),
                     ),
                     // 보너스 표시
@@ -1322,6 +1383,132 @@ class _TreePageState extends ConsumerState<TreePage>
       ),
     );
   }
+
+  // 효과: 반짝이 위젯
+  Widget _buildSparkle(int index) {
+    final random = math.Random(index);
+    final angle = random.nextDouble() * 2 * math.pi;
+    final distance = 100.0 + random.nextDouble() * 40;
+    final size = 4.0 + random.nextDouble() * 4;
+
+    return AnimatedBuilder(
+      animation: _pulseController,
+      builder: (context, child) {
+        final opacity = (math.sin(_pulseController.value * math.pi * 2 + index) + 1) / 2;
+        return Transform.translate(
+          offset: Offset(
+            math.cos(angle) * distance,
+            math.sin(angle) * distance,
+          ),
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: Colors.amber.withValues(alpha: opacity * 0.8),
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.amber.withValues(alpha: opacity * 0.5),
+                  blurRadius: 6,
+                  spreadRadius: 2,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // 효과: 반딧불 위젯
+  Widget _buildFirefly(int index) {
+    final random = math.Random(index * 3);
+    final startAngle = random.nextDouble() * 2 * math.pi;
+    final distance = 80.0 + random.nextDouble() * 50;
+
+    return AnimatedBuilder(
+      animation: _rotateController,
+      builder: (context, child) {
+        final angle = startAngle + _rotateController.value * math.pi * 2 * (index.isEven ? 1 : -1);
+        final opacity = (math.sin(_rotateController.value * math.pi * 4 + index) + 1) / 2;
+        return Transform.translate(
+          offset: Offset(
+            math.cos(angle) * distance,
+            math.sin(angle) * distance * 0.6,
+          ),
+          child: Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: const Color(0xFF84CC16).withValues(alpha: opacity * 0.9),
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF84CC16).withValues(alpha: opacity * 0.6),
+                  blurRadius: 10,
+                  spreadRadius: 4,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // 효과: 무지개 아크
+  Widget _buildRainbowArc() {
+    return AnimatedBuilder(
+      animation: _pulseController,
+      builder: (context, child) {
+        return Opacity(
+          opacity: 0.3 + _pulseController.value * 0.2,
+          child: CustomPaint(
+            size: const Size(280, 140),
+            painter: _RainbowPainter(),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 무지개 페인터
+class _RainbowPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final colors = [
+      Colors.red,
+      Colors.orange,
+      Colors.yellow,
+      Colors.green,
+      Colors.blue,
+      Colors.indigo,
+      Colors.purple,
+    ];
+
+    for (int i = 0; i < colors.length; i++) {
+      final paint = Paint()
+        ..color = colors[i].withValues(alpha: 0.4)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4;
+
+      final radius = size.width / 2 - (i * 6);
+      canvas.drawArc(
+        Rect.fromCircle(
+          center: Offset(size.width / 2, size.height),
+          radius: radius,
+        ),
+        math.pi,
+        math.pi,
+        false,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// 원형 진행률 페인터

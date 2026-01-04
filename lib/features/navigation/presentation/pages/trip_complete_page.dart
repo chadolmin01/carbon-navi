@@ -10,6 +10,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/models/driving_feedback.dart';
 import '../../../../shared/models/route_segment.dart';
 import '../../../reward/presentation/providers/reward_provider.dart';
+import '../../../../shared/widgets/confetti_widget.dart';
 
 /// 주행 완료 페이지 - 깔끔한 흰색 디자인 + 순차 애니메이션
 class TripCompletePage extends ConsumerStatefulWidget {
@@ -39,6 +40,9 @@ class _TripCompletePageState extends ConsumerState<TripCompletePage>
   // 각 카드별 애니메이션
   late List<Animation<double>> _cardAnimations;
   late Animation<double> _scoreAnimation;
+
+  // Confetti
+  bool _showConfetti = false;
 
   @override
   void initState() {
@@ -83,10 +87,15 @@ class _TripCompletePageState extends ConsumerState<TripCompletePage>
       _scoreController.forward();
     });
 
-    // 포인트 추가
+    // 포인트 추가 + Confetti 시작
     Future.delayed(const Duration(milliseconds: 1200), () {
       ref.read(rewardProvider.notifier).addPoints(widget.tripAnalysis.totalPoints);
       HapticService.success();
+
+      // Confetti 시작
+      setState(() {
+        _showConfetti = true;
+      });
     });
   }
 
@@ -104,7 +113,9 @@ class _TripCompletePageState extends ConsumerState<TripCompletePage>
 
     return Scaffold(
       backgroundColor: Colors.white,
-      body: CustomScrollView(
+      body: Stack(
+        children: [
+          CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
           // 헤더
@@ -144,6 +155,25 @@ class _TripCompletePageState extends ConsumerState<TripCompletePage>
               ]),
             ),
           ),
+        ],
+      ),
+
+          // Confetti 오버레이
+          if (_showConfetti)
+            Positioned.fill(
+              child: ConfettiOverlay(
+                isPlaying: _showConfetti,
+                particleCount: 80,
+                duration: const Duration(seconds: 4),
+                onComplete: () {
+                  if (mounted) {
+                    setState(() {
+                      _showConfetti = false;
+                    });
+                  }
+                },
+              ),
+            ),
         ],
       ),
       bottomNavigationBar: _buildBottomBar(),

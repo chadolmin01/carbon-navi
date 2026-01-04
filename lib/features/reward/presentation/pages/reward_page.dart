@@ -5,7 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/router/app_router.dart';
-import '../../../../core/constants/badges.dart';
+import '../../../../core/constants/badges.dart' as app_badges;
+import '../../../../core/services/haptic_service.dart';
 import '../providers/reward_provider.dart';
 import '../providers/badge_provider.dart';
 
@@ -44,15 +45,9 @@ class _RewardPageState extends ConsumerState<RewardPage> {
                     _buildBalanceCard(context, rewardState),
                     const SizedBox(height: 20),
 
-                    // 내가 받은 배지 강조 섹션
+                    // 배지 + 도감 통합 섹션
                     if (!badgeState.isLoading) ...[
-                      _buildMyBadgesShowcase(badgeState),
-                      const SizedBox(height: 16),
-                    ],
-
-                    // 배지 도감 (열기/닫기)
-                    if (!badgeState.isLoading) ...[
-                      _buildBadgeBookSection(badgeState),
+                      _buildBadgeSection(badgeState),
                       const SizedBox(height: 20),
                     ],
 
@@ -406,183 +401,9 @@ class _RewardPageState extends ConsumerState<RewardPage> {
     );
   }
 
-  /// 내가 받은 배지 강조 섹션
-  Widget _buildMyBadgesShowcase(BadgeState badgeState) {
+  /// 배지 + 도감 통합 섹션
+  Widget _buildBadgeSection(BadgeState badgeState) {
     final unlockedBadges = badgeState.badges.where((b) => b.isUnlocked).toList();
-
-    if (unlockedBadges.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              const Color(0xFFEC4899).withValues(alpha: 0.1),
-              const Color(0xFF8B5CF6).withValues(alpha: 0.1),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFEC4899).withValues(alpha: 0.2)),
-        ),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.8),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.emoji_events_outlined, size: 40, color: Color(0xFFEC4899)),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              '첫 배지를 획득해보세요!',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF1E293B),
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              '친환경 활동을 시작하면 배지를 받을 수 있어요',
-              style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            const Color(0xFFEC4899),
-            const Color(0xFF8B5CF6),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFEC4899).withValues(alpha: 0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 헤더
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(Icons.emoji_events, color: Colors.white, size: 16),
-              ),
-              const SizedBox(width: 8),
-              const Text(
-                '내가 받은 배지',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '${unlockedBadges.length}개',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // 배지 목록 (가로 스크롤, 꽉 차게)
-          SizedBox(
-            height: 72,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: unlockedBadges.length,
-              itemBuilder: (context, index) {
-                final userBadge = unlockedBadges[index];
-                final badgeInfo = BadgeDefinitions.getBadge(userBadge.type);
-                return Container(
-                  width: 56,
-                  margin: const EdgeInsets.only(right: 10),
-                  child: Column(
-                    children: [
-                      // 배지 아이콘 (꽉 차게)
-                      Expanded(
-                        child: AspectRatio(
-                          aspectRatio: 1,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: const Color(0xFFFEF3C7), width: 2),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.white.withValues(alpha: 0.4),
-                                  blurRadius: 8,
-                                  spreadRadius: 1,
-                                ),
-                              ],
-                            ),
-                            child: Center(
-                              child: Icon(
-                                badgeInfo.icon,
-                                size: 24,
-                                color: badgeInfo.color,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        badgeInfo.name,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// 배지 도감 섹션 (접이식)
-  Widget _buildBadgeBookSection(BadgeState badgeState) {
     final progress = badgeState.unlockedCount / badgeState.totalBadges;
 
     return Container(
@@ -598,159 +419,242 @@ class _RewardPageState extends ConsumerState<RewardPage> {
       ),
       child: Column(
         children: [
-          // 헤더 (터치하면 열기/닫기)
-          GestureDetector(
-            onTap: () => setState(() => _showBadgeBook = !_showBadgeBook),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: _showBadgeBook
-                    ? const Color(0xFF8B5CF6).withValues(alpha: 0.05)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [const Color(0xFF8B5CF6), const Color(0xFFA855F7)],
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.auto_stories, color: Colors.white, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          '배지 도감',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF1E293B),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        // 진행률 바
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Container(
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE2E8F0),
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                                child: FractionallySizedBox(
-                                  alignment: Alignment.centerLeft,
-                                  widthFactor: progress,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [const Color(0xFF8B5CF6), const Color(0xFFA855F7)],
-                                      ),
-                                      borderRadius: BorderRadius.circular(3),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              '${badgeState.unlockedCount}/${badgeState.totalBadges}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF8B5CF6),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  AnimatedRotation(
-                    turns: _showBadgeBook ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 200),
-                    child: const Icon(
-                      Icons.keyboard_arrow_down,
-                      color: Color(0xFF64748B),
-                    ),
-                  ),
+          // 헤더 + 내 배지 미리보기
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  const Color(0xFFEC4899).withValues(alpha: 0.1),
+                  const Color(0xFF8B5CF6).withValues(alpha: 0.1),
                 ],
               ),
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(18),
+                topRight: Radius.circular(18),
+              ),
+            ),
+            child: Column(
+              children: [
+                // 헤더 (터치하면 도감 펼침)
+                GestureDetector(
+                  onTap: () => setState(() => _showBadgeBook = !_showBadgeBook),
+                  behavior: HitTestBehavior.opaque,
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [const Color(0xFFEC4899), const Color(0xFF8B5CF6)],
+                          ),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.emoji_events, color: Colors.white, size: 18),
+                      ),
+                      const SizedBox(width: 10),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Text(
+                                '내 배지',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF1E293B),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              AnimatedRotation(
+                                turns: _showBadgeBook ? 0.5 : 0,
+                                duration: const Duration(milliseconds: 200),
+                                child: const Icon(
+                                  Icons.keyboard_arrow_down,
+                                  color: Color(0xFF8B5CF6),
+                                  size: 18,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            '${unlockedBadges.length}개 획득 · 도감 ${badgeState.unlockedCount}/${badgeState.totalBadges}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Spacer(),
+                      // 진행률 바
+                      SizedBox(
+                        width: 60,
+                        child: Container(
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE2E8F0),
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                          child: FractionallySizedBox(
+                            alignment: Alignment.centerLeft,
+                            widthFactor: progress,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [const Color(0xFF8B5CF6), const Color(0xFFA855F7)],
+                                ),
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // 내 배지 미리보기 (도감이 닫혀있을 때만)
+                if (!_showBadgeBook) ...[
+                  if (unlockedBadges.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 32,
+                      child: ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: unlockedBadges.length,
+                        itemBuilder: (context, index) {
+                          final userBadge = unlockedBadges[index];
+                          final badgeInfo = app_badges.BadgeDefinitions.getBadge(userBadge.type);
+                          return GestureDetector(
+                            onTap: () => _showBadgeDetail(context, badgeInfo, true, userBadge),
+                            child: Container(
+                              width: 32,
+                              height: 32,
+                              margin: const EdgeInsets.only(right: 4),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    badgeInfo.color,
+                                    badgeInfo.color.withValues(alpha: 0.7),
+                                  ],
+                                ),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 1.5,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: badgeInfo.color.withValues(alpha: 0.4),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Icon(
+                                badgeInfo.icon,
+                                size: 20,
+                                color: Colors.white,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ] else ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.info_outline, size: 16, color: Color(0xFF94A3B8)),
+                          SizedBox(width: 6),
+                          Text(
+                            '친환경 활동으로 첫 배지를 획득해보세요!',
+                            style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ],
             ),
           ),
 
-          // 도감 내용 (열렸을 때)
+          // 도감 내용 (한 줄 10개, 원형 뱃지)
           if (_showBadgeBook) ...[
             Container(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
               child: Column(
                 children: [
                   const Divider(height: 1),
-                  const SizedBox(height: 10),
-                  // 배지 그리드 (꽉 차게)
+                  const SizedBox(height: 12),
+                  // 배지 그리드 (10열)
                   GridView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 5,
-                      crossAxisSpacing: 6,
-                      mainAxisSpacing: 8,
-                      childAspectRatio: 0.85,
+                      crossAxisCount: 10,
+                      crossAxisSpacing: 4,
+                      mainAxisSpacing: 4,
+                      childAspectRatio: 1.0,
                     ),
                     itemCount: badgeState.badges.length,
                     itemBuilder: (context, index) {
                       final userBadge = badgeState.badges[index];
-                      final badgeInfo = BadgeDefinitions.getBadge(userBadge.type);
+                      final badgeInfo = app_badges.BadgeDefinitions.getBadge(userBadge.type);
                       final isUnlocked = userBadge.isUnlocked;
 
-                      return Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: AspectRatio(
-                              aspectRatio: 1,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: isUnlocked
-                                      ? badgeInfo.color.withValues(alpha: 0.15)
-                                      : const Color(0xFFF1F5F9),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: isUnlocked
-                                        ? badgeInfo.color.withValues(alpha: 0.5)
-                                        : const Color(0xFFE2E8F0),
-                                    width: 2,
-                                  ),
-                                ),
-                                child: Center(
-                                  child: isUnlocked
-                                      ? Icon(badgeInfo.icon, size: 24, color: badgeInfo.color)
-                                      : const Icon(Icons.lock_outline, size: 18, color: Color(0xFFCBD5E1)),
-                                ),
-                              ),
+                      return GestureDetector(
+                        onTap: () => _showBadgeDetail(context, badgeInfo, isUnlocked, userBadge),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: isUnlocked
+                                ? LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      badgeInfo.color,
+                                      badgeInfo.color.withValues(alpha: 0.7),
+                                    ],
+                                  )
+                                : null,
+                            color: isUnlocked ? null : const Color(0xFFE2E8F0),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isUnlocked
+                                  ? Colors.white.withValues(alpha: 0.8)
+                                  : const Color(0xFFD1D5DB),
+                              width: 1.5,
                             ),
+                            boxShadow: isUnlocked
+                                ? [
+                                    BoxShadow(
+                                      color: badgeInfo.color.withValues(alpha: 0.3),
+                                      blurRadius: 3,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                  ]
+                                : null,
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            isUnlocked ? badgeInfo.name : '???',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: isUnlocked ? FontWeight.w600 : FontWeight.w400,
-                              color: isUnlocked ? const Color(0xFF475569) : const Color(0xFF94A3B8),
-                            ),
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          child: Center(
+                            child: isUnlocked
+                                ? Icon(badgeInfo.icon, size: 18, color: Colors.white)
+                                : const Icon(Icons.lock_outline, size: 14, color: Color(0xFFB0B8C4)),
                           ),
-                        ],
+                        ),
                       );
                     },
                   ),
@@ -828,12 +732,16 @@ class _RewardPageState extends ConsumerState<RewardPage> {
                     sideTitles: SideTitles(
                       showTitles: true,
                       getTitlesWidget: (value, meta) {
-                        const months = ['8월', '9월', '10월', '11월', '12월'];
-                        if (value.toInt() < months.length) {
+                        // 최근 5개월 (동적으로 계산)
+                        final now = DateTime.now();
+                        final monthIndex = 4 - value.toInt(); // 역순
+                        final targetMonth = DateTime(now.year, now.month - monthIndex);
+                        final monthLabel = '${targetMonth.month}월';
+                        if (value.toInt() < 5) {
                           return Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(
-                              months[value.toInt()],
+                              monthLabel,
                               style: const TextStyle(
                                 fontSize: 11,
                                 color: Color(0xFF94A3B8),
@@ -1080,6 +988,119 @@ class _RewardPageState extends ConsumerState<RewardPage> {
     return number.toString().replaceAllMapped(
       RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
       (m) => '${m[1]},',
+    );
+  }
+
+  void _showBadgeDetail(BuildContext context, app_badges.Badge badgeInfo, bool isUnlocked, app_badges.UserBadge userBadge) {
+    HapticService.selection();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 핸들
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE2E8F0),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 24),
+            // 배지 아이콘
+            Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: isUnlocked
+                    ? badgeInfo.color.withValues(alpha: 0.15)
+                    : const Color(0xFFF1F5F9),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isUnlocked
+                      ? badgeInfo.color.withValues(alpha: 0.5)
+                      : const Color(0xFFE2E8F0),
+                  width: 3,
+                ),
+              ),
+              child: Center(
+                child: isUnlocked
+                    ? Icon(badgeInfo.icon, size: 40, color: badgeInfo.color)
+                    : const Icon(Icons.lock_outline, size: 32, color: Color(0xFFCBD5E1)),
+              ),
+            ),
+            const SizedBox(height: 16),
+            // 배지 이름
+            Text(
+              isUnlocked ? badgeInfo.name : '???',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: isUnlocked ? const Color(0xFF1E293B) : const Color(0xFF94A3B8),
+              ),
+            ),
+            const SizedBox(height: 8),
+            // 배지 설명
+            Text(
+              isUnlocked ? badgeInfo.description : '이 배지를 획득하려면 조건을 달성하세요!',
+              style: TextStyle(
+                fontSize: 14,
+                color: isUnlocked ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+              ),
+              textAlign: TextAlign.center,
+            ),
+            if (isUnlocked && userBadge.unlockedAt != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: badgeInfo.color.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${userBadge.unlockedAt!.year}.${userBadge.unlockedAt!.month}.${userBadge.unlockedAt!.day} 획득',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: badgeInfo.color,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 24),
+            // 닫기 버튼
+            GestureDetector(
+              onTap: () => Navigator.pop(context),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Center(
+                  child: Text(
+                    '닫기',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

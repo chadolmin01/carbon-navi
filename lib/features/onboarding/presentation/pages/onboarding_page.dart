@@ -1,24 +1,21 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/haptic_service.dart';
 import '../../../../core/services/location_service.dart';
 
 /// 온보딩 페이지 - 앱 소개 및 차량 정보 설정
-class OnboardingPage extends ConsumerStatefulWidget {
+class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
 
   @override
-  ConsumerState<OnboardingPage> createState() => _OnboardingPageState();
+  State<OnboardingPage> createState() => _OnboardingPageState();
 }
 
-class _OnboardingPageState extends ConsumerState<OnboardingPage>
+class _OnboardingPageState extends State<OnboardingPage>
     with TickerProviderStateMixin {
   final PageController _pageController = PageController();
   int _currentPage = 0;
@@ -168,6 +165,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage>
     }
 
     if (mounted) {
+      // 온보딩 완료 후 홈으로 이동
       context.go(AppRoutes.home);
     }
   }
@@ -303,11 +301,12 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage>
 
   /// 권한 요청 페이지
   Widget _buildPermissionPage() {
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 32),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          const SizedBox(height: 40),
           // 아이콘
           Container(
             width: 120,
@@ -438,6 +437,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage>
             '실제 이동 거리 기반 계산',
             _locationPermissionGranted,
           ),
+          const SizedBox(height: 40),
         ],
       ),
     );

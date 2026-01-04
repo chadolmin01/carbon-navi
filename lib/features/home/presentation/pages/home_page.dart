@@ -7,6 +7,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/haptic_service.dart';
 import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/tutorial_overlay.dart';
 import '../../../driving/presentation/providers/driver_grade_provider.dart';
 import '../../../reward/presentation/providers/reward_provider.dart';
 import '../../../reward/presentation/providers/ubi_provider.dart';
@@ -14,7 +15,9 @@ import '../../../settings/presentation/providers/settings_provider.dart';
 import '../../../tree/presentation/providers/tree_provider.dart';
 import '../../../reward/presentation/pages/reward_page.dart';
 import '../../../tree/presentation/pages/tree_page.dart';
-import '../../../settings/presentation/pages/settings_page.dart';
+import '../../../community/presentation/pages/community_page.dart';
+import '../../../more/presentation/pages/more_page.dart';
+import '../../../search/presentation/pages/search_page.dart';
 import '../widgets/route_comparison_sheet.dart';
 
 /// 홈 페이지 - 하단 네비게이션 중심의 통합 레이아웃
@@ -32,17 +35,43 @@ class _HomePageState extends ConsumerState<HomePage>
   // 검색 관련 상태
   final TextEditingController _originController = TextEditingController();
   final TextEditingController _destinationController = TextEditingController();
+  bool _showSearchPage = false;
   bool _showRouteComparison = false;
+
+  // 검색 카드 플로팅 애니메이션
+  bool _isSearchCardExpanding = false;
+  late AnimationController _searchCardAnimController;
+  late Animation<double> _searchCardScaleAnim;
+  late Animation<double> _searchCardOpacityAnim;
 
   // 물결 애니메이션 컨트롤러들
   late AnimationController _ripple1Controller;
   late AnimationController _ripple2Controller;
   late AnimationController _ripple3Controller;
 
+  // 튜토리얼 관련
+  final TutorialController _tutorialController = TutorialController();
+  final GlobalKey _treeWidgetKey = GlobalKey();
+  final GlobalKey _searchCardKey = GlobalKey();
+  final GlobalKey _quickActionsKey = GlobalKey();
+  final GlobalKey _ecoDriverKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
     _originController.text = '현재 위치';
+
+    // 검색 카드 플로팅 애니메이션 설정
+    _searchCardAnimController = AnimationController(
+      duration: const Duration(milliseconds: 400),
+      vsync: this,
+    );
+    _searchCardScaleAnim = Tween<double>(begin: 1.0, end: 1.08).animate(
+      CurvedAnimation(parent: _searchCardAnimController, curve: Curves.easeOutCubic),
+    );
+    _searchCardOpacityAnim = Tween<double>(begin: 1.0, end: 0.0).animate(
+      CurvedAnimation(parent: _searchCardAnimController, curve: const Interval(0.5, 1.0)),
+    );
 
     // 물결 애니메이션 설정 (3개의 물결이 시간차로 퍼져나감)
     _ripple1Controller = AnimationController(
@@ -67,12 +96,58 @@ class _HomePageState extends ConsumerState<HomePage>
     Future.delayed(const Duration(milliseconds: 1333), () {
       if (mounted) _ripple3Controller.repeat();
     });
+
+    // 튜토리얼 초기화 (최초 실행 시에만)
+    _initTutorial();
+  }
+
+  Future<void> _initTutorial() async {
+    // 위젯 빌드 완료 후 튜토리얼 시작
+    await Future.delayed(const Duration(milliseconds: 800));
+    if (!mounted) return;
+
+    final shouldShow = await _tutorialController.shouldShowTutorial();
+    if (shouldShow) {
+      _startTutorial();
+    }
+  }
+
+  void _startTutorial() {
+    final steps = [
+      TutorialStep(
+        targetKey: _treeWidgetKey,
+        title: '나무 키우기',
+        description: '친환경 주행으로 나무를 키워보세요! 에코 포인트가 쌓이면 나무가 성장합니다.',
+        icon: Icons.park,
+      ),
+      TutorialStep(
+        targetKey: _searchCardKey,
+        title: '경로 검색',
+        description: '출발지와 도착지를 입력하면 CO2 배출량이 적은 친환경 경로를 추천해드려요.',
+        icon: Icons.search,
+      ),
+      TutorialStep(
+        targetKey: _quickActionsKey,
+        title: '빠른 이동',
+        description: '자주 가는 장소를 저장해두면 터치 한 번으로 경로를 검색할 수 있어요.',
+        icon: Icons.flash_on,
+      ),
+      TutorialStep(
+        targetKey: _ecoDriverKey,
+        title: '환경 드라이버 등급',
+        description: '안전하고 친환경적인 주행 습관으로 등급을 올리면 보험료 할인 혜택을 받을 수 있어요!',
+        icon: Icons.shield,
+      ),
+    ];
+
+    _tutorialController.start(steps);
   }
 
   @override
   void dispose() {
     _originController.dispose();
     _destinationController.dispose();
+    _searchCardAnimController.dispose();
     _ripple1Controller.dispose();
     _ripple2Controller.dispose();
     _ripple3Controller.dispose();
@@ -95,10 +170,54 @@ class _HomePageState extends ConsumerState<HomePage>
       return;
     }
 
-    HapticService.selection();
+    _expandSearchCardAndNavigate();
+  }
+
+  /// 검색 카드 터치 시 검색 페이지로 이동
+  void _onSearchCardTap() {
+    HapticService.medium();
     setState(() {
+      _showSearchPage = true;
+    });
+  }
+
+  /// 검색 페이지에서 검색 실행 시
+  void _onSearchFromSearchPage(String origin, String destination) {
+    setState(() {
+      _originController.text = origin;
+      _destinationController.text = destination;
+      _showSearchPage = false;
       _showRouteComparison = true;
     });
+  }
+
+  /// 검색 페이지 닫기
+  void _closeSearchPage() {
+    setState(() {
+      _showSearchPage = false;
+    });
+  }
+
+  /// 검색 카드 확대 애니메이션 후 경로 비교 화면으로 전환
+  Future<void> _expandSearchCardAndNavigate() async {
+    if (_isSearchCardExpanding) return;
+
+    HapticService.medium();
+    setState(() {
+      _isSearchCardExpanding = true;
+    });
+
+    // 플로팅 애니메이션 실행
+    await _searchCardAnimController.forward();
+
+    // 경로 비교 화면으로 전환
+    if (mounted) {
+      setState(() {
+        _showRouteComparison = true;
+        _isSearchCardExpanding = false;
+      });
+      _searchCardAnimController.reset();
+    }
   }
 
   void _closeRouteComparison() {
@@ -114,25 +233,62 @@ class _HomePageState extends ConsumerState<HomePage>
 
   @override
   Widget build(BuildContext context) {
+    // 검색 페이지 표시
+    if (_showSearchPage) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          if (!didPop) {
+            _closeSearchPage();
+          }
+        },
+        child: SearchPage(
+          initialOrigin: _originController.text.isEmpty ? '현재 위치' : _originController.text,
+          onSearch: _onSearchFromSearchPage,
+          onClose: _closeSearchPage,
+        ),
+      );
+    }
+
     // 경로 비교 화면일 때는 쉘 없이 표시
     if (_showRouteComparison) {
-      return Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
-        body: SafeArea(
-          child: RouteComparisonSheet(
-            origin: _originController.text,
-            destination: _destinationController.text,
-            onClose: _closeRouteComparison,
-            onStartNavigation: _onStartNavigation,
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          if (!didPop) {
+            _closeRouteComparison();
+          }
+        },
+        child: Scaffold(
+          backgroundColor: const Color(0xFFF8FAFC),
+          body: SafeArea(
+            child: RouteComparisonSheet(
+              origin: _originController.text,
+              destination: _destinationController.text,
+              onClose: _closeRouteComparison,
+              onStartNavigation: _onStartNavigation,
+            ),
           ),
         ),
       );
     }
 
-    return AppShell(
-      currentIndex: _currentTabIndex,
-      onTabChanged: _onTabChanged,
-      child: _buildCurrentPage(),
+    return PopScope(
+      canPop: _currentTabIndex == 0,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _currentTabIndex != 0) {
+          // 다른 탭에서 뒤로가기 누르면 홈 탭으로 이동
+          setState(() => _currentTabIndex = 0);
+        }
+      },
+      child: TutorialOverlay(
+        controller: _tutorialController,
+        child: AppShell(
+          currentIndex: _currentTabIndex,
+          onTabChanged: _onTabChanged,
+          child: _buildCurrentPage(),
+        ),
+      ),
     );
   }
 
@@ -141,13 +297,13 @@ class _HomePageState extends ConsumerState<HomePage>
       case 0:
         return _buildHomePage();
       case 1:
-        return _buildRoutePage();
+        return const CommunityPage(); // 커뮤니티
       case 2:
         return const TreePage(); // 나무 키우기
       case 3:
         return const RewardPage();
       case 4:
-        return const SettingsPage();
+        return const MorePage(); // 전체 메뉴
       default:
         return _buildHomePage();
     }
@@ -172,20 +328,55 @@ class _HomePageState extends ConsumerState<HomePage>
             child: Column(
               children: [
                 // 나무 키우기 위젯 (메인)
-                _buildTreeWidget(treeState),
+                Container(
+                  key: _treeWidgetKey,
+                  child: _buildTreeWidget(treeState),
+                ),
                 const SizedBox(height: 16),
 
-                // 검색 카드
-                _buildSearchCard(),
+                // 검색 카드 (플로팅 애니메이션)
+                AnimatedBuilder(
+                  animation: _searchCardAnimController,
+                  builder: (context, child) {
+                    return Transform.scale(
+                      scale: _searchCardScaleAnim.value,
+                      child: Opacity(
+                        opacity: _searchCardOpacityAnim.value,
+                        child: Container(
+                          key: _searchCardKey,
+                          decoration: _isSearchCardExpanding
+                              ? BoxDecoration(
+                                  borderRadius: BorderRadius.circular(20),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.primary.withValues(alpha: 0.3 * _searchCardScaleAnim.value),
+                                      blurRadius: 30 * _searchCardScaleAnim.value,
+                                      offset: Offset(0, 10 * _searchCardScaleAnim.value),
+                                    ),
+                                  ],
+                                )
+                              : null,
+                          child: _buildSearchCard(),
+                        ),
+                      ),
+                    );
+                  },
+                ),
                 const SizedBox(height: 16),
 
                 // 빠른 액션
-                _buildQuickActions(),
+                Container(
+                  key: _quickActionsKey,
+                  child: _buildQuickActions(),
+                ),
                 const SizedBox(height: 20),
 
                 // 환경 드라이버 등급 카드 (차량 보유 시) - UBI 통합
                 if (settings.hasVehicle) ...[
-                  _buildEcoDriverCard(driverState, ubiState),
+                  Container(
+                    key: _ecoDriverKey,
+                    child: _buildEcoDriverCard(driverState, ubiState),
+                  ),
                   const SizedBox(height: 16),
                 ],
 
@@ -370,48 +561,15 @@ class _HomePageState extends ConsumerState<HomePage>
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            // 화살표
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.chevron_right,
-                color: Color(0xFF059669),
-                size: 20,
-              ),
+            const SizedBox(width: 4),
+            // 화살표 (컨테이너 없이)
+            const Icon(
+              Icons.chevron_right,
+              color: Color(0xFF059669),
+              size: 22,
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildRoutePage() {
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CommonPageHeader(
-            title: '경로 검색',
-            subtitle: '친환경 경로를 비교해보세요',
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                _buildSearchCard(),
-                const SizedBox(height: 20),
-                _buildQuickActions(),
-                const SizedBox(height: 20),
-                _buildRecentRoutesCard(),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -473,7 +631,7 @@ class _HomePageState extends ConsumerState<HomePage>
                   ),
                 ],
               ),
-              child: const Icon(Icons.person_outline, size: 22),
+              child: Icon(Icons.settings_outlined, size: 22, color: Colors.grey[700]),
             ),
           ),
         ],
@@ -482,25 +640,31 @@ class _HomePageState extends ConsumerState<HomePage>
   }
 
   Widget _buildSearchCard() {
-    return CommonCard(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.search, color: AppColors.primary, size: 22),
-              const SizedBox(width: 8),
-              const Text(
-                '경로 검색',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF1E293B),
+    return GestureDetector(
+      onTap: _onSearchCardTap,
+      child: CommonCard(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.search, color: AppColors.primary, size: 22),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    '경로 검색',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF1E293B),
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          ),
+                // 터치 힌트 아이콘
+                Icon(Icons.touch_app_rounded, size: 18, color: Colors.grey[400]),
+              ],
+            ),
           const SizedBox(height: 16),
 
           // 출발지
@@ -573,7 +737,8 @@ class _HomePageState extends ConsumerState<HomePage>
               ),
             ),
           ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -764,16 +929,9 @@ class _HomePageState extends ConsumerState<HomePage>
                     ],
                   ),
                 ),
-
-                // 화살표
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.chevron_right, color: Colors.white, size: 20),
-                ),
+                const SizedBox(width: 4),
+                // 화살표 (컨테이너 없이)
+                const Icon(Icons.chevron_right, color: Colors.white70, size: 22),
               ],
             ),
 
@@ -995,7 +1153,7 @@ class _HomePageState extends ConsumerState<HomePage>
                   ),
                 ),
                 const Spacer(),
-                const Icon(Icons.chevron_right, color: Color(0xFF94A3B8), size: 20),
+                const Icon(Icons.chevron_right, color: Color(0xFF94A3B8), size: 22),
               ],
             ),
             const SizedBox(height: 16),

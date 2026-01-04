@@ -89,13 +89,13 @@ class AppColors {
   }
 }
 
-/// 앱 테마 - 모던 & 미니멀 (기본 폰트 사용)
+/// 앱 테마 - 모던 & 미니멀 (Pretendard 한글 폰트)
 class AppTheme {
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      fontFamily: 'Roboto',
+      fontFamily: 'Pretendard',
 
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
@@ -288,7 +288,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      fontFamily: 'Roboto',
+      fontFamily: 'Pretendard',
 
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,

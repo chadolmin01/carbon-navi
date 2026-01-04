@@ -276,7 +276,7 @@ class _TapBounceState extends State<TapBounce>
       vsync: this,
     );
 
-    _scaleAnimation = Tween<double>(begin: 1, end: 0.97).animate( // 0.95 → 0.97 (더 미세하게)
+    _scaleAnimation = Tween<double>(begin: 1, end: 0.92).animate( // 0.97 → 0.92 (더 눈에 띄게 8%)
       CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
     );
   }

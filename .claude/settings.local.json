@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir /a /b \"c:\\\\Users\\\\lenovo\\\\Desktop\\\\HACKATHON\\\\UBI\\\\carbon_navi\")",
+      "Bash(flutter clean:*)",
+      "Bash(flutter pub:*)",
+      "Bash(flutter doctor:*)",
+      "Bash(flutter emulators:*)",
+      "Bash(mkdir:*)",
+      "Bash(curl:*)",
+      "Bash(dir:*)",
+      "Bash(flutter --version:*)",
+      "Bash(where:*)",
+      "Bash(flutter run:*)",
+      "Bash(flutter analyze:*)",
+      "Bash(flutter build:*)",
+      "Bash(del \"c:\\\\Users\\\\lenovo\\\\Desktop\\\\HACKATHON\\\\UBI\\\\carbon_navi\\\\lib\\\\core\\\\services\\\\preload_service.dart\")",
+      "Bash(del /f \"c:\\\\Users\\\\lenovo\\\\Desktop\\\\HACKATHON\\\\UBI\\\\carbon_navi\\\\lib\\\\core\\\\services\\\\preload_service.dart\")",
+      "Bash(dart analyze:*)",
+      "Bash(git add:*)"
+    ]
+  }
+}
